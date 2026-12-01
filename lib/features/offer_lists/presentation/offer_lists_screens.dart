@@ -106,9 +106,9 @@ class OfferListsScreen extends ConsumerWidget {
 
 /// Website form fields the API saves (dropdowns load from their own APIs).
 const kOfferExtraFields = <ExtraField>[
-  ExtraField('year', 'Year', ExtraKind.integer, hint: '2026'),
-  ExtraField('center', 'Center', ExtraKind.text, hint: 'Guwahati'),
-  ExtraField('awr_no', 'AWR no', ExtraKind.text, hint: 'AWR-1045'),
+  ExtraField('year', 'Year', ExtraKind.integer),
+  ExtraField('center', 'Center', ExtraKind.text),
+  ExtraField('awr_no', 'AWR no', ExtraKind.text),
   ExtraField('list_date', 'List date', ExtraKind.date),
 ];
 
@@ -426,7 +426,7 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> with FormSubm
           children: [
             FieldInput(
               label: 'Invoice no',
-              hint: '1045',
+              hint: '',
               controller: _inv,
               focusNode: _invFocus,
               error: err('inv_no'),
@@ -459,7 +459,7 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> with FormSubm
                   _setGrade(g);
                 }
               },
-              prefixHint: 'IVP',
+              prefixHint: '',
               prefixError: err('inv_prefix'),
               needsGarden: true,
             ),
@@ -467,19 +467,18 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> with FormSubm
             DateRow(label: 'Date', value: _date, onChanged: _setDate, error: err('date')),
           ],
         ),
-        WeightFields(pkgs: _pkgs, nett: _nett, total: _total, errors: errors),
+        WeightFields(pkgs: _pkgs, gross: _gross, nett: _nett, total: _total, errors: errors, hideHints: true),
         GroupedSection(
           children: [
-            FieldInput(label: 'Gross weight', hint: '720', controller: _gross, suffix: 'kg', keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly),
             DateRow(label: 'Date of packing', value: _packing, placeholder: 'Not set', todayShortcut: true, onChanged: (d) => setState(() => _packing = d)),
           ],
         ),
         GroupedSection(
           label: 'Price',
           children: [
-            FieldInput(label: 'Price per kg', hint: '280.00', controller: _price, suffix: '₹', error: err('price'), keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly),
+            FieldInput(label: 'Price per kg', hint: '', controller: _price, suffix: '₹', error: err('price'), keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly),
             OptionRow(label: 'Currency', list: 'currencies', value: _currency ?? watchFormOptions(ref).initial('currencies'), error: err('currency'), onChanged: (v) => setState(() => _currency = v)),
-            FieldInput(label: 'Prompt days', hint: '14', controller: _prompt, keyboardType: TextInputType.number, inputFormatters: digitsOnly),
+            FieldInput(label: 'Prompt days', hint: '', controller: _prompt, keyboardType: TextInputType.number, inputFormatters: digitsOnly),
           ],
         ),
         GroupedSection(
@@ -517,7 +516,7 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> with FormSubm
               onPressed: () => setState(() => _parties.add(null)),
             ),
           ),
-        ExtraFieldsSection(controller: _x, errors: errors, onChanged: () => setState(() {})),
+        ExtraFieldsSection(controller: _x, errors: errors, hideHints: true, onChanged: () => setState(() {})),
         if (isNew)
           SecondaryButton(
             label: 'Save and add another',

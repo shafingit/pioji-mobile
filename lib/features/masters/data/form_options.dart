@@ -195,6 +195,123 @@ class OptionChipsRow extends ConsumerWidget {
   }
 }
 
+/// A labelled inline radio button list for a `GET /form-options` list.
+/// Falls back to [OptionRow] while the option list hasn't loaded yet so
+/// tapping retries fetching it.
+class OptionRadioRow extends ConsumerWidget {
+  const OptionRadioRow({
+    super.key,
+    required this.label,
+    required this.list,
+    required this.value,
+    required this.onChanged,
+    this.error,
+  });
+
+  final String label;
+  final String list;
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final choices = watchFormOptions(ref)[list];
+    if (choices.isEmpty) {
+      return OptionRow(label: label, list: list, value: value, error: error, onChanged: onChanged);
+    }
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: AppText.body.copyWith(color: error != null ? c.danger : c.textPrimary)),
+          const SizedBox(height: 6),
+          for (final o in choices)
+            _RadioChoice(
+              label: o.label,
+              selected: o.value == value,
+              onTap: () => onChanged(o.value),
+            ),
+          if (error != null) ...[
+            const SizedBox(height: 3),
+            Text(error!, style: AppText.footnote.copyWith(color: c.danger)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RadioChoice extends StatelessWidget {
+  const _RadioChoice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  curve: Curves.easeOut,
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? c.accent : c.textTertiary.withValues(alpha: 0.55),
+                      width: selected ? 2 : 1.5,
+                    ),
+                  ),
+                  child: AnimatedScale(
+                    duration: const Duration(milliseconds: 150),
+                    curve: Curves.easeOut,
+                    scale: selected ? 1 : 0,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppText.callout.copyWith(
+                      color: selected ? c.textPrimary : c.textSecondary,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A status badge whose text comes from a `GET /form-options` list.
 class OptionBadge extends ConsumerWidget {
   const OptionBadge({super.key, required this.list, required this.value, this.short = false});

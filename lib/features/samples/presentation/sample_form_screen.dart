@@ -29,9 +29,14 @@ import '../../../core/storage/prefs.dart';
 
 /// Website form fields the API saves (dropdowns load from their own APIs).
 const kSampleExtraFields = <ExtraField>[
-  ExtraField('gross_weight', 'Gross weight', ExtraKind.number, suffix: 'kg'),
   ExtraField('d_o_packing', 'Date of packing', ExtraKind.date),
   ExtraField('requests_purchased_sample', 'Requests purchased sample', ExtraKind.flag),
+];
+
+/// Detail-screen extra fields, including gross weight (entered in [WeightFields]).
+const kSampleDetailExtraFields = <ExtraField>[
+  ExtraField('gross_weight', 'Gross weight', ExtraKind.number, suffix: 'kg'),
+  ...kSampleExtraFields,
 ];
 
 class SampleFormScreen extends ConsumerStatefulWidget {
@@ -57,11 +62,13 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
   String? _lotType;
   late String? _type = _e?.sampleType?.toLowerCase();
   late String? _forCompany = _e?.forCompany;
-  late MasterItem? _party = _e?.partyId == null ? null : MasterItem(_e!.partyId!, _e.partyName ?? '#${_e.partyId}');
+  // Outgoing party disabled in sample form (UI + request).
+  // late MasterItem? _party = _e?.partyId == null ? null : MasterItem(_e!.partyId!, _e.partyName ?? '#${_e.partyId}');
   late String? _status = _e?.status;
   late final _prefix = TextEditingController(text: _e?.invoicePrefix);
   late final _inv = TextEditingController(text: _e?.invoiceNo);
   late final _pkgs = TextEditingController(text: _e?.packages?.toString());
+  late final _gross = TextEditingController(text: Fmt.editable(J.dbl(_e?.raw['gross_weight'])));
   late final _nett = TextEditingController(text: Fmt.editable(_e?.weight));
   late final _total = TextEditingController(text: Fmt.editable(_e?.totalKgs));
   late final _remarks = TextEditingController(text: _e?.remarks);
@@ -75,15 +82,16 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
       // Start from the user's last sample.
       _type = _last['sample_type'];
       _forCompany = _last['for_company'];
-      final partyId = int.tryParse(_last['party_id'] ?? '');
-      if (partyId != null) _party = MasterItem(partyId, _last['party_name'] ?? '#$partyId');
+      // Outgoing party disabled in sample form (UI + request).
+      // final partyId = int.tryParse(_last['party_id'] ?? '');
+      // if (partyId != null) _party = MasterItem(partyId, _last['party_name'] ?? '#$partyId');
     }
   }
 
   @override
   void dispose() {
     _x.dispose();
-    for (final c in [_prefix, _inv, _pkgs, _nett, _total, _remarks]) {
+    for (final c in [_prefix, _inv, _pkgs, _gross, _nett, _total, _remarks]) {
       c.dispose();
     }
     super.dispose();
@@ -122,6 +130,19 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
   /// Set when the user saves knowingly over an earlier sample of this lot.
   int? _parentId;
 
+  /// On edit, set after [_checkDuplicates] runs when lot identity changed:
+  /// `true` if user confirmed a duplicate, `false` if it no longer collides.
+  bool? _isDuplicateEdit;
+
+  bool get _lotIdentityChanged {
+    final e = _e;
+    if (e == null) return true;
+    return _garden?.id != e.gardenId ||
+        (_grade ?? '').trim().toUpperCase() != (e.grade ?? '').trim().toUpperCase() ||
+        _prefix.text.trim().toUpperCase() != (e.invoicePrefix ?? '').trim().toUpperCase() ||
+        _inv.text.trim().toUpperCase() != (e.invoiceNo ?? '').trim().toUpperCase();
+  }
+
   Map<String, Object?> _body({bool duplicate = false}) => {
         ..._x.body(),
         'arrival_date': Fmt.api(_arrival),
@@ -129,28 +150,45 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
         ..._gradeAndPrefix(),
         'inv_no': _inv.text.trim(),
         'packages': int.tryParse(_pkgs.text),
+        'gross_weight': Fmt.parse(_gross.text),
         'weight': Fmt.parse(_nett.text),
         'total_kgs': Fmt.parse(_total.text),
         'sample_type': _type ?? ref.read(formOptionsProvider).value?.initial('sample_types'),
         'for_company': _forCompany,
-        'party_id': _party?.id,
+        // Outgoing party disabled in sample form (UI + request).
+        // 'party_id': _party?.id,
         'status': _status,
         'remarks': _remarks.text.trim(),
-        if (duplicate || _parentId != null) 'is_duplicate': true,
-        'parent_sample_id': _parentId ?? J.integer(_e?.raw['parent_sample_id']),
+        if (_e == null) ...{
+          if (duplicate || _parentId != null) 'is_duplicate': true,
+          'parent_sample_id': _parentId,
+        } else if (duplicate || _isDuplicateEdit == true) ...{
+          'is_duplicate': true,
+          'parent_sample_id': _parentId ?? J.integer(_e.raw['parent_sample_id']),
+        } else if (_isDuplicateEdit == false) ...{
+          'is_duplicate': false,
+          'parent_sample_id': null,
+        } else ...{
+          'parent_sample_id': J.integer(_e.raw['parent_sample_id']),
+        },
       };
 
   /// Warns, like the website, when this garden, grade, prefix and invoice
   /// were already received. Returns false to stop saving.
   Future<bool> _checkDuplicates() async {
     final garden = _garden?.name, inv = _inv.text.trim();
-    if (garden == null || garden.startsWith('#') || inv.isEmpty) return true;
+    if (garden == null || garden.startsWith('#') || inv.isEmpty) {
+      _parentId = null;
+      if (_e != null) _isDuplicateEdit = false;
+      return true;
+    }
     final repo = ref.read(samplesRepositoryProvider);
     final found = (await repo.duplicates(gardenName: garden, grade: _grade, prefix: _prefix.text.trim(), invoiceNo: inv))
         .where((d) => d.id != _e?.id)
         .toList();
     if (found.isEmpty || !mounted) {
       _parentId = null;
+      if (_e != null) _isDuplicateEdit = false;
       return true;
     }
     final ok = await confirm(
@@ -160,13 +198,14 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
       action: 'Save as duplicate',
     );
     _parentId = ok ? found.first.id : null;
+    if (_e != null) _isDuplicateEdit = ok ? true : null;
     return ok;
   }
 
   /// [another]: keep the date, garden, prefix and details and clear the
   /// lot, ready for the next sample from the same garden.
   Future<void> _save({bool another = false}) async {
-    if (_e == null && !await _checkDuplicates()) return;
+    if (_lotIdentityChanged && !await _checkDuplicates()) return;
     if (!mounted) return;
     final repo = ref.read(samplesRepositoryProvider);
     final ok = await submit<bool>(
@@ -208,8 +247,9 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
       await _last.save({
         'sample_type': _type,
         'for_company': _forCompany,
-        'party_id': _party?.id,
-        'party_name': _party?.name,
+        // Outgoing party disabled in sample form (UI + request).
+        // 'party_id': _party?.id,
+        // 'party_name': _party?.name,
       });
       if (!mounted) return;
       if (!another) {
@@ -220,10 +260,9 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
       setState(() {
         _grade = null;
         _parentId = null;
-        for (final c in [_inv, _pkgs, _nett, _total, _remarks]) {
+        for (final c in [_inv, _pkgs, _gross, _nett, _total, _remarks]) {
           c.clear();
         }
-        _x.text['gross_weight']!.clear();
         _x.dates['d_o_packing'] = null;
         _x.flags['requests_purchased_sample'] = false;
       });
@@ -272,11 +311,12 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
               onChanged: (g) => setState(() => _grade = g),
               error: err('grade'),
             ),
-            FieldInput(label: 'Invoice no', hint: '2048', controller: _inv, error: err('inv_no')),
+            FieldInput(label: 'Invoice no', controller: _inv, error: err('inv_no')),
           ],
         ),
         WeightFields(
           pkgs: _pkgs,
+          gross: _gross,
           nett: _nett,
           total: _total,
           errors: errors,
@@ -296,15 +336,16 @@ class _SampleFormScreenState extends ConsumerState<SampleFormScreen> with FormSu
               ),
             ),
             OptionChipsRow(label: 'For', list: 'offer_for', value: _forCompany, error: err('for_company'), onChanged: (v) => setState(() => _forCompany = v)),
-            MasterPickerRow(
-              label: 'Party (outgoing)',
-              placeholder: 'None',
-              provider: buyersProvider,
-              value: _party,
-              onChanged: (b) => setState(() => _party = b),
-              error: err('party_id'),
-            ),
-            OptionRow(label: 'Status', list: 'sample_statuses', value: _status, error: err('status'), onChanged: (v) => setState(() => _status = v)),
+            // Outgoing party disabled in sample form (UI + request).
+            // MasterPickerRow(
+            //   label: 'Party (outgoing)',
+            //   placeholder: 'None',
+            //   provider: buyersProvider,
+            //   value: _party,
+            //   onChanged: (b) => setState(() => _party = b),
+            //   error: err('party_id'),
+            // ),
+            OptionRadioRow(label: 'Status', list: 'sample_statuses', value: _status, error: err('status'), onChanged: (v) => setState(() => _status = v)),
             FieldInput(label: 'Remarks', hint: 'Clean liquor sample', controller: _remarks, maxLines: 3, error: err('remarks')),
           ],
         ),

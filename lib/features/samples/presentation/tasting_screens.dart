@@ -196,6 +196,21 @@ class _SampleTastingSectionState extends ConsumerState<SampleTastingSection> {
     });
   }
 
+  void _showParkInfo() {
+    showAppDialog<void>(
+      context,
+      builder: (ctx) => AppDialog(
+        title: 'What does Park sample mean?',
+        body: 'Parking a sample puts it on hold for later — without rejecting or deleting it.\n\n'
+            'Use it when you are waiting for a price update, a second look, or a buyer decision. '
+            'You can find all parked samples anytime using the "Parked" filter in the Samples list, and unpark them whenever you are ready.',
+        actions: [
+          AppDialogAction('Got it', () => Navigator.pop(ctx), primary: true),
+        ],
+      ),
+    );
+  }
+
   Future<void> _togglePark() async {
     setState(() => _busy = true);
     try {
@@ -222,52 +237,70 @@ class _SampleTastingSectionState extends ConsumerState<SampleTastingSection> {
         if (s.isTasted) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Overall', style: AppText.body),
-                const Spacer(),
-                Text(s.overallScore == null ? '–' : Fmt.editable(s.overallScore), style: AppText.metric.copyWith(color: c.accent)),
+                Text(
+                  'C-T-S-B : ${s.ctsb ?? '–'}',
+                  style: AppText.headline.copyWith(
+                    color: c.accent,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (s.evaluatedBy != null || s.evaluatedAt != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      if (s.evaluatedBy != null) 'Tasted by ${s.evaluatedBy}',
+                      if (s.evaluatedAt != null) Fmt.day(s.evaluatedAt),
+                    ].join(' · '),
+                    style: AppText.footnote.copyWith(color: c.textTertiary),
+                  ),
+                ],
+                if (s.comments != null) ...[
+                  const SizedBox(height: 8),
+                  Text(s.comments!, style: AppText.callout),
+                ],
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Wrap(
-              spacing: AppSpace.md,
-              runSpacing: AppSpace.xs,
-              children: [
-                for (final e in Sample.scoreFields.entries)
-                  if (s.scores[e.key] != null)
-                    Text('${e.value} ${Fmt.editable(s.scores[e.key])}', style: AppText.footnote.copyWith(color: c.textSecondary)),
-              ],
-            ),
-          ),
-          if (s.comments != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: Text(s.comments!, style: AppText.callout),
-            ),
-          if (s.evaluatedAt != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: Text(
-                ['Tasted ${Fmt.day(s.evaluatedAt)}', ?s.evaluatedBy].join(' · '),
-                style: AppText.footnote.copyWith(color: c.textTertiary),
-              ),
-            ),
         ],
-        AppListRow(
-          title: s.isTasted ? 'Edit tasting' : 'Record tasting',
-          titleStyle: AppText.body.copyWith(color: c.accent),
-          minHeight: 48,
-          showChevron: true,
-          onTap: () => context.pushNamed(Routes.sampleTasting, pathParameters: {'id': '${s.id}'}, extra: s),
-        ),
+        // Web UI does not have individual record/edit tasting here (tasting is
+        // done through batches), so we are commenting this out.
+        // AppListRow(
+        //   title: s.isTasted ? 'Edit tasting' : 'Record tasting',
+        //   titleStyle: AppText.body.copyWith(color: c.accent),
+        //   minHeight: 48,
+        //   showChevron: true,
+        //   onTap: () => context.pushNamed(Routes.sampleTasting, pathParameters: {'id': '${s.id}'}, extra: s),
+        // ),
         AppListRow(
           title: _parked ? 'Unpark sample' : 'Park sample',
           titleStyle: AppText.body.copyWith(color: _parked ? c.accent : c.textPrimary),
           minHeight: 48,
-          trailing: _busy ? const AppSpinner(size: 18) : (_parked ? Text('Parked', style: AppText.footnote.copyWith(color: c.warning)) : null),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_busy)
+                const AppSpinner(size: 18)
+              else if (_parked)
+                Text('Parked', style: AppText.footnote.copyWith(color: c.warning)),
+              const SizedBox(width: 4),
+              Semantics(
+                button: true,
+                label: 'About parking a sample',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _showParkInfo,
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Center(child: AppIcon(AppIcons.info, size: 18, color: c.textTertiary)),
+                  ),
+                ),
+              ),
+            ],
+          ),
           onTap: _busy ? null : _togglePark,
         ),
         AppListRow(
@@ -373,18 +406,53 @@ class _TastingReportScreenState extends ConsumerState<TastingReportScreen> {
                 label: '${list.length} ${list.length == 1 ? 'sample' : 'samples'}',
                 children: [
                   for (final s in list)
-                    AppListRow(
-                      title: s.title,
-                      subtitle: [
-                        Fmt.invoice(s.invoicePrefix, s.invoiceNo),
-                        if (s.arrivalDate != null) Fmt.dayShort(s.arrivalDate),
-                        if (s.isParked) 'Parked',
-                      ].where((e) => e.isNotEmpty).join(' · '),
-                      minHeight: 56,
-                      onTap: () => context.pushNamed(Routes.sampleDetail, pathParameters: {'id': '${s.id}'}),
-                      trailing: Text(
-                        s.overallScore == null ? '–' : Fmt.editable(s.overallScore),
-                        style: AppText.headline.copyWith(color: c.accent, fontFeatures: const [FontFeature.tabularFigures()]),
+                    Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => context.pushNamed(Routes.sampleDetail, pathParameters: {'id': '${s.id}'}),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg - 2, vertical: AppSpace.md - 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.callout.copyWith(fontWeight: FontWeight.w500, color: c.textPrimary),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  Fmt.invoice(s.invoicePrefix, s.invoiceNo),
+                                  if (s.arrivalDate != null) Fmt.dayShort(s.arrivalDate),
+                                  if (s.isParked) 'Parked',
+                                ].where((e) => e.isNotEmpty).join(' · '),
+                                style: AppText.footnote.copyWith(color: c.textTertiary),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'C-T-S-B : ${s.ctsb ?? '–'}',
+                                style: AppText.callout.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: c.accent,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              if (s.evaluatedBy != null || s.evaluatedAt != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  [
+                                    if (s.evaluatedBy != null) 'Tasted by ${s.evaluatedBy}',
+                                    if (s.evaluatedAt != null) Fmt.dayShort(s.evaluatedAt),
+                                  ].join(' · '),
+                                  style: AppText.footnote.copyWith(color: c.textSecondary),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],

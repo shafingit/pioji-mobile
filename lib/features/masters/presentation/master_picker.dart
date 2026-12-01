@@ -471,8 +471,8 @@ class InvoiceNumberRow extends ConsumerWidget {
     required this.onChanged,
     this.prefixError,
     this.numberError,
-    this.prefixHint = 'SMP',
-    this.numberHint = '2048',
+    this.prefixHint,
+    this.numberHint,
     this.showNumber = true,
     this.grade,
     this.onTypeChanged,
@@ -493,8 +493,8 @@ class InvoiceNumberRow extends ConsumerWidget {
   final VoidCallback onChanged;
   final String? prefixError;
   final String? numberError;
-  final String prefixHint;
-  final String numberHint;
+  final String? prefixHint;
+  final String? numberHint;
 
   /// False when the form shows the invoice number elsewhere (the offer form
   /// asks for it first, to find the lot).

@@ -20,6 +20,8 @@ enum AppIcons {
   search('search'),
   add('add'),
   addCircle('add_circle'),
+  batchAdd('batch_add'),
+  lotAdd('lot_add'),
   edit('edit'),
   delete('delete'),
   share('share'),
@@ -53,6 +55,7 @@ enum AppIcons {
   allDone('all_done'),
   approval('approval'),
   alert('alert'),
+  info('info'),
   offline('offline'),
   clear('clear');
 

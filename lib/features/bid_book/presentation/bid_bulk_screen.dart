@@ -226,17 +226,16 @@ class _BidBulkScreenState extends ConsumerState<BidBulkScreen> with FormSubmit {
               Expanded(
                 child: FieldInput(
                   label: 'Invoice',
-                  hint: '1045',
                   controller: _lots[i].invoice,
                   focusNode: _lots[i].invoiceFocus,
                   onSubmitted: (_) => _fillLot(_lots[i]),
                 ),
               ),
-              SizedBox(width: 120, child: FieldInput(label: 'Packages', hint: '20', controller: _lots[i].pkgs, keyboardType: TextInputType.number, inputFormatters: digitsOnly)),
+              SizedBox(width: 120, child: FieldInput(label: 'Packages', controller: _lots[i].pkgs, keyboardType: TextInputType.number, inputFormatters: digitsOnly)),
             ]),
             Row(children: [
-              Expanded(child: FieldInput(label: 'Asking', hint: '250', suffix: '₹', controller: _lots[i].incoming, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
-              Expanded(child: FieldInput(label: 'Max bid', hint: '280', suffix: '₹', controller: _lots[i].maxBid, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Asking', suffix: '₹', controller: _lots[i].incoming, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Max bid', suffix: '₹', controller: _lots[i].maxBid, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
             ]),
           ],
         ),
@@ -251,8 +250,8 @@ class _BidBulkScreenState extends ConsumerState<BidBulkScreen> with FormSubmit {
         footer: const Text('Leave one empty to keep it as it is on each lot.'),
         children: [
           Row(children: [
-            Expanded(child: FieldInput(label: 'Asking', hint: '250', suffix: '₹', controller: _incoming, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly, error: err('price'))),
-            Expanded(child: FieldInput(label: 'Max bid', hint: '280', suffix: '₹', controller: _maxBid, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
+            Expanded(child: FieldInput(label: 'Asking', suffix: '₹', controller: _incoming, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly, error: err('price'))),
+            Expanded(child: FieldInput(label: 'Max bid', suffix: '₹', controller: _maxBid, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly)),
           ]),
         ],
       ),

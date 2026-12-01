@@ -128,7 +128,7 @@ class _SampleDetailScreenState extends ConsumerState<SampleDetailScreen> {
           ],
         ),
         SampleTastingSection(sample: s),
-        if (extraInfoRows(kSampleExtraFields, s.raw).isNotEmpty) GroupedSection(label: 'More details', children: extraInfoRows(kSampleExtraFields, s.raw)),
+        if (extraInfoRows(kSampleDetailExtraFields, s.raw).isNotEmpty) GroupedSection(label: 'More details', children: extraInfoRows(kSampleDetailExtraFields, s.raw)),
         PrimaryButton(label: 'Delete sample', destructive: true, loading: _deleting, onPressed: () => _delete(s)),
       ],
     );

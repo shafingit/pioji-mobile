@@ -331,6 +331,14 @@ class TestingResultsScreen extends ConsumerWidget {
     final async = ref.watch(testingResultsProvider(batchId));
     final r = async.value;
     final c = context.colors;
+    final pocNames = watchFormOptions(ref).map('pocs');
+    String? testerNames(SampleResult x) {
+      if (x.scores.isEmpty) return null;
+      final names = [
+        for (final s in x.scores) pocNames['${s.testerId}'] ?? 'Tester #${s.testerId}',
+      ];
+      return names.isEmpty ? null : 'Tasted by ${names.join(', ')}';
+    }
     return DetailScaffold(
       title: batchName == null ? 'Results' : 'Results · $batchName',
       children: [
@@ -350,12 +358,56 @@ class TestingResultsScreen extends ConsumerWidget {
             label: 'Samples',
             children: [
               for (final x in r.results)
-                AppListRow(
-                  title: x.title ?? x.sampleCode ?? 'Sample',
-                  subtitle: [?x.invoice, if (x.done) 'C-T-S-B ${x.average ?? '–'}'].join(' · '),
-                  trailing: x.done
-                      ? Text(Fmt.editable(x.overall), style: AppText.callout.copyWith(fontWeight: FontWeight.w600, color: c.textPrimary))
-                      : StatusBadge(x.statusLabel ?? 'Pending', tone: statusTone(x.status)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg - 2, vertical: AppSpace.md - 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              x.title ?? x.sampleCode ?? 'Sample',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.callout.copyWith(fontWeight: FontWeight.w500, color: c.textPrimary),
+                            ),
+                            if (x.invoice != null) ...[
+                              const SizedBox(height: 2),
+                              Text(x.invoice!, style: AppText.footnote.copyWith(color: c.textTertiary)),
+                            ],
+                            if (x.done) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                'C-T-S-B : ${x.average ?? '–'}',
+                                style: AppText.footnote.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: c.accent,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              if (testerNames(x) case final who?) ...[
+                                const SizedBox(height: 2),
+                                Text(who, style: AppText.footnote.copyWith(color: c.textSecondary)),
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      x.done
+                          ? Text(
+                              Fmt.editable(x.overall),
+                              style: AppText.callout.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: c.textPrimary,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            )
+                          : StatusBadge(x.statusLabel ?? 'Pending', tone: statusTone(x.status)),
+                    ],
+                  ),
                 ),
             ],
           ),

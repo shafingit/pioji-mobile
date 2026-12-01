@@ -1,3 +1,4 @@
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/json.dart';
 
 class Sample {
@@ -78,7 +79,16 @@ class Sample {
   /// Tasting scores by API field (see [scoreFields]); only those set.
   final Map<String, double> scores;
 
-  bool get isTasted => evaluationStatus == 'completed' || overallScore != null;
+  /// C-T-S-B score summary (e.g. `70-68-69-0`) when any of the four scores
+  /// is present.
+  String? get ctsb {
+    const keys = ['color_score', 'taste_score', 'strength_score', 'briskness_score'];
+    if (!keys.any(scores.containsKey)) return null;
+    String v(String k) => scores[k] == null ? '0' : Fmt.editable(scores[k]);
+    return '${v('color_score')}-${v('taste_score')}-${v('strength_score')}-${v('briskness_score')}';
+  }
+
+  bool get isTasted => evaluationStatus == 'completed' || overallScore != null || ctsb != null;
 
   String get title => [gardenName ?? 'Garden #${gardenId ?? '–'}', ?grade].join(' · ');
 

@@ -101,6 +101,7 @@ class ExtraFieldsSection extends StatelessWidget {
     this.label,
     this.footer,
     this.errors = const {},
+    this.hideHints = false,
   });
 
   final ExtraFieldsController controller;
@@ -108,9 +109,11 @@ class ExtraFieldsSection extends StatelessWidget {
   final String? label;
   final Widget? footer;
   final Map<String, String> errors;
+  final bool hideHints;
 
   Widget _input(ExtraField f) {
     final c = controller;
+    final hint = hideHints ? '' : f.hint;
     switch (f.kind) {
       case ExtraKind.date:
         return DateRow(label: f.label, placeholder: 'Not set', todayShortcut: true, value: c.dates[f.key], error: errors[f.key], onChanged: (d) {
@@ -123,13 +126,13 @@ class ExtraFieldsSection extends StatelessWidget {
           onChanged();
         });
       case ExtraKind.integer:
-        return FieldInput(label: f.label, hint: f.hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key], keyboardType: TextInputType.number, inputFormatters: digitsOnly);
+        return FieldInput(label: f.label, hint: hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key], keyboardType: TextInputType.number, inputFormatters: digitsOnly);
       case ExtraKind.number:
-        return FieldInput(label: f.label, hint: f.hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly);
+        return FieldInput(label: f.label, hint: hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly);
       case ExtraKind.money:
-        return FieldInput(label: f.label, hint: f.hint, suffix: f.suffix ?? '₹', controller: c.text[f.key]!, error: errors[f.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly);
+        return FieldInput(label: f.label, hint: hint, suffix: f.suffix ?? '₹', controller: c.text[f.key]!, error: errors[f.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: decimalOnly);
       case ExtraKind.text:
-        return FieldInput(label: f.label, hint: f.hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key]);
+        return FieldInput(label: f.label, hint: hint, suffix: f.suffix, controller: c.text[f.key]!, error: errors[f.key]);
     }
   }
 

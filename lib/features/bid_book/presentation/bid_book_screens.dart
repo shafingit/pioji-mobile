@@ -295,7 +295,6 @@ class _BidFormScreenState extends ConsumerState<BidFormScreen> with FormSubmit {
             FieldInput(label: 'Garden or mark', hint: 'Assam Valley', controller: _garden, focusNode: _gardenFocus, error: err('garden_name'), onChanged: (_) => setState(() {})),
             FieldInput(
               label: 'Invoice number',
-              hint: 'INV-BB-891',
               controller: _invoice,
               focusNode: _invoiceFocus,
               error: err('invoice_number'),
@@ -309,8 +308,8 @@ class _BidFormScreenState extends ConsumerState<BidFormScreen> with FormSubmit {
             ),
             GradePickerRow(value: _grade, onChanged: (g) => setState(() => _grade = g), error: err('grade')),
             Row(children: [
-              Expanded(child: FieldInput(label: 'Packages', hint: '30', controller: _pkgs, error: err('packages'), keyboardType: TextInputType.number, inputFormatters: digitsOnly)),
-              Expanded(child: FieldInput(label: 'Net weight', hint: '1050', suffix: 'kg', controller: _net, error: err('net_weight'), keyboardType: money(), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Packages', controller: _pkgs, error: err('packages'), keyboardType: TextInputType.number, inputFormatters: digitsOnly)),
+              Expanded(child: FieldInput(label: 'Net weight', suffix: 'kg', controller: _net, error: err('net_weight'), keyboardType: money(), inputFormatters: decimalOnly)),
             ]),
           ],
         ),
@@ -318,12 +317,12 @@ class _BidFormScreenState extends ConsumerState<BidFormScreen> with FormSubmit {
           label: 'Pricing per kg',
           children: [
             Row(children: [
-              Expanded(child: FieldInput(label: 'Seller incoming', hint: '270.00', suffix: '₹', controller: _incoming, keyboardType: money(), inputFormatters: decimalOnly)),
-              Expanded(child: FieldInput(label: 'Max bid', hint: '290.00', suffix: '₹', controller: _max, keyboardType: money(), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Seller incoming', suffix: '₹', controller: _incoming, keyboardType: money(), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Max bid', suffix: '₹', controller: _max, keyboardType: money(), inputFormatters: decimalOnly)),
             ]),
             Row(children: [
-              Expanded(child: FieldInput(label: 'Negotiated', hint: '285.00', suffix: '₹', controller: _neg, keyboardType: money(), inputFormatters: decimalOnly)),
-              Expanded(child: FieldInput(label: 'Pencil', hint: '288.00', suffix: '₹', controller: _pencil, keyboardType: money(), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Negotiated', suffix: '₹', controller: _neg, keyboardType: money(), inputFormatters: decimalOnly)),
+              Expanded(child: FieldInput(label: 'Pencil', suffix: '₹', controller: _pencil, keyboardType: money(), inputFormatters: decimalOnly)),
             ]),
           ],
         ),
@@ -331,7 +330,7 @@ class _BidFormScreenState extends ConsumerState<BidFormScreen> with FormSubmit {
           label: 'Assignment',
           footer: const Text('Leave the buyer empty to keep the lot unallocated.'),
           children: [
-            OptionRow(label: 'Status', list: 'bid_statuses', value: _status ?? watchFormOptions(ref).initial('bid_statuses'), error: err('status'), onChanged: (v) => setState(() => _status = v)),
+            OptionRadioRow(label: 'Status', list: 'bid_statuses', value: _status ?? watchFormOptions(ref).initial('bid_statuses'), error: err('status'), onChanged: (v) => setState(() => _status = v)),
             MasterPickerRow(label: 'Buyer', provider: buyersProvider, value: _buyer, placeholder: 'Unallocated', onChanged: (b) => setState(() => _buyer = b), error: err('buyer_id')),
             MasterPickerRow(label: 'Negotiator', provider: negotiatorsProvider, value: _negotiator, placeholder: 'None', onChanged: (n) => setState(() => _negotiator = n), error: err('negotiator_id')),
           ],

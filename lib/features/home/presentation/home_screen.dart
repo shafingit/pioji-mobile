@@ -156,7 +156,16 @@ class HomeScreen extends ConsumerWidget {
             _SalesCard(dash: dash),
             const SizedBox(height: AppSpace.xl),
             _Label('Quick actions'),
-            Row(
+            GridView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: MediaQuery.of(context).size.width > 680 ? 8 : 4,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 8,
+                mainAxisExtent: 94,
+              ),
               children: [
                 _Quick(icon: AppIcons.samples, label: 'New sample', onTap: () => context.pushNamed(Routes.sampleNew)),
                 if (me?.can('offer_lists.create') ?? true)
@@ -164,6 +173,10 @@ class HomeScreen extends ConsumerWidget {
                 if (me?.can('samples.allocate_buyers') ?? true)
                   _Quick(icon: AppIcons.personAdd, label: 'Allocate', onTap: () => context.pushNamed(Routes.offeredToday)),
                 _Quick(icon: AppIcons.courier, label: 'Courier', onTap: () => context.pushNamed(Routes.courierNew)),
+                _Quick(icon: AppIcons.batches, label: 'Batches', onTap: () => context.pushNamed(Routes.batches)),
+                _Quick(icon: AppIcons.batchAdd, label: 'New batch', onTap: () => context.pushNamed(Routes.batchNew)),
+                _Quick(icon: AppIcons.lotAdd, label: 'New lot', onTap: () => context.pushNamed(Routes.bidNew)),
+                _Quick(icon: AppIcons.tasting, label: 'Tasting reports', onTap: () => context.pushNamed(Routes.tastingReport)),
               ],
             ),
             const SizedBox(height: AppSpace.xl),
@@ -262,30 +275,34 @@ class _Quick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: ShapeDecoration(
-                  color: c.surface,
-                  shadows: c.cardShadow,
-                  shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
-                ),
-                child: AppIcon(icon, color: c.accent, size: 24),
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: ShapeDecoration(
+                color: c.surface,
+                shadows: c.cardShadow,
+                shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
               ),
-              const SizedBox(height: 6),
-              OneLineText(label, style: AppText.caption.copyWith(color: c.textSecondary, fontWeight: FontWeight.w400)),
-            ],
-          ),
+              child: AppIcon(icon, color: c.accent, size: 24),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppText.caption.copyWith(color: c.textSecondary, fontWeight: FontWeight.w400),
+            ),
+          ],
         ),
       ),
     );
